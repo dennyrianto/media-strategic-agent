@@ -1,12 +1,12 @@
 # Media Strategic Suite — Python backend
 
-The original AI Studio app (React + Express + Gemini) with the **Express server replaced by
+An AI Studio app (React + Express + Gemini) with the **Express server replaced by
 FastAPI**. The React UI is unchanged and keeps working because the API URLs and JSON shapes are
 identical.
 
 ```
 backend/    FastAPI + Pydantic + google-genai   (Python 3.10+)
-frontend/   React 19 + Vite UI (your original UI)
+frontend/   React 19 + Vite UI
 docs/       openapi.json — the API contract
 ```
 

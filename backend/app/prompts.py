@@ -424,5 +424,38 @@ def media_strategy_prompt(req: MediaStrategyRequest) -> str:
         trigger. Make the ideas clearly different from each other (different formats and emotional
         triggers), and realistic for the stated budget.
 
-      Return strictly JSON matching the required schema. Ensure flightPlan, targeting and contentInsight are fully populated.
+      **BUDGET MIX** (software calculates every total and currency amount, so give mixes, not arithmetic):
+      - `budgetAllocation`: 4-6 channels. `percentage` is the channel's share of the TOTAL budget
+        (aim for 100 in total). In `rationale` explain WHY; do NOT write currency amounts or
+        percentages there (they are computed automatically and would otherwise contradict).
+      - Each allocation needs `funnelMix`: how THAT channel's budget splits across awareness,
+        consideration, trial and conversion (aim for 100 per channel). Make the mixes differ between
+        channels (e.g. TV mostly awareness, retargeting mostly conversion).
+      - `budgetTotal`: set it ONLY if the brief states a total budget amount. Copy the currency and
+        write the number as written with its unit (e.g. 50 + "billion" for "IDR 50 Billion").
+      - `flightPlan.channels`: exactly ONE row per `budgetAllocation` channel, with the SAME channel
+        name word for word and in the same order. Put the specific platforms and tactics inside each
+        activity's `action`.
+      - Every flight-plan channel needs one activity for EVERY phase, using the exact phase names.
+        `phaseShare` is the % of THAT channel's total budget spent in that phase (aim for 100 across
+        the channel's phases). Spend more in phases where intensity is High and little or nothing
+        where it is None.
+
+      **KPI MEDIA PLAN** (`kpiMediaPlan` on every funnelBreakdown stage):
+      - Every `kpi` must contain a concrete numeric target (e.g. "Reach 15M Gen-Z users with video
+        completion rate > 45%").
+      - From that KPI take the main ADDITIVE metric (reach, impressions, video views, engagements or
+        conversions). If the KPI has no additive part (e.g. brand lift), use the reach or
+        impressions needed to achieve it.
+      - `metric`: what is counted (e.g. "Gen-Z users reached"). `targetValue` + `valueSuffix`: the
+        target as written in the KPI (15 and "M" for 15 million).
+      - `media`: 2-4 recommended media or platforms taken from this strategy's channels. Each
+        medium's `value` is the part of the target it should deliver, in the same unit; the values
+        should add up to `targetValue` (e.g. TikTok 7 + YouTube 8 = 15).
+      - `qualityTarget`: for ratio metrics that cannot be added up (completion rate, CTR, ROAS) give
+        each medium its own realistic target, e.g. "Video completion rate > 50%". Use "" if none.
+      - `isUniqueReach`: true when the metric counts unique people (reach), because audiences
+        overlap between platforms.
+
+      Return strictly JSON matching the required schema. Ensure flightPlan, targeting, budget mixes, kpiMediaPlan and contentInsight are fully populated.
     """

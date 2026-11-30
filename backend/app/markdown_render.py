@@ -5,7 +5,15 @@ later steps, so the format is kept identical to the original server.ts.
 """
 from __future__ import annotations
 
-from .models import BigIdea, ContentInsight, MediaStrategyResult, Moment, PersonaProfile
+from .models import (
+    BigIdea,
+    BudgetPlan,
+    ContentInsight,
+    KpiMediaPlan,
+    MediaStrategyResult,
+    Moment,
+    PersonaProfile,
+)
 
 
 def _bullets(items: list[str], empty: str = "") -> str:
@@ -95,6 +103,70 @@ def big_ideas_markdown(ideas: list[BigIdea]) -> str:
     return "\n# Strategic Creative Concepts (Big Ideas)\n\n" + "\n---\n".join(blocks) + "\n    "
 
 
+def _cell(text: object) -> str:
+    """Make text safe inside a markdown table cell."""
+    return str(text).replace("|", "/").replace("\n", " ").strip()
+
+
+def _pct_amount(pct: int, amount: str | None) -> str:
+    return f"{pct}% ({amount})" if amount else f"{pct}%"
+
+
+def kpi_media_line(plan: KpiMediaPlan | None) -> str | None:
+    """'TikTok 7M (47%) + YouTube 8M (53%) = 15M Gen-Z users reached'."""
+    if not plan or not plan.target_display:
+        return None
+    parts = " + ".join(
+        f"{m.media} {m.value_display} ({m.share_percent}%)" for m in plan.media if m.value_display
+    )
+    line = f"{parts} = {plan.target_display} {plan.metric}"
+    if plan.is_unique_reach:
+        line += " (gross reach by platform; audiences may overlap)"
+    return line
+
+
+def budget_markdown(s: MediaStrategyResult) -> str:
+    plan: BudgetPlan | None = s.budget_plan
+    if plan is None:  # no usable plan: keep the simple list
+        return "\n".join(f"- **{b.channel} ({b.percentage:g}%)**: {b.rationale}" for b in s.budget_allocation)
+
+    out: list[str] = []
+    if plan.total_display:
+        out.append(f"**Total budget**: {plan.total_display}\n")
+
+    out.append("### Budget by Funnel Stage\n")
+    out.append("| Funnel stage | Share of budget | Amount |\n|---|---|---|")
+    for f in plan.funnel:
+        out.append(f"| {f.stage} | {f.percentage}% | {f.amount_display or '-'} |")
+    out.append(f"| **Total** | **{sum(f.percentage for f in plan.funnel)}%** | {plan.total_display or '-'} |")
+
+    out.append("\n### Budget by Channel\n")
+    for b, ch in zip(s.budget_allocation, plan.channels, strict=True):
+        out.append(f"- **{ch.channel} - {_pct_amount(ch.percentage, ch.amount_display)}**: {b.rationale}")
+        split = " | ".join(f"{f.stage} {f.percentage}%" for f in ch.funnel)
+        out.append(f"  - Funnel split: {split}")
+
+    if plan.phases:
+        out.append("\n### Budget by Campaign Phase\n")
+        out.append("| Phase | Timing | Share of budget | Amount |\n|---|---|---|---|")
+        for ph in plan.phases:
+            out.append(f"| {_cell(ph.name)} | {_cell(ph.timing)} | {ph.percentage}% | {ph.amount_display or '-'} |")
+        out.append(f"| **Total** | | **{sum(p.percentage for p in plan.phases)}%** | {plan.total_display or '-'} |")
+
+        out.append("\n**Channel split within each phase** (every phase adds up to 100%)\n")
+        header = "| Channel | " + " | ".join(_cell(f"{p.name} ({p.percentage}%)") for p in plan.phases) + " |"
+        out.append(header)
+        out.append("|---|" + "---|" * len(plan.phases))
+        for c, ch in enumerate(plan.channels):
+            cells = [_pct_amount(p.channels[c].percentage, p.channels[c].amount_display) for p in plan.phases]
+            out.append(f"| {_cell(ch.channel)} | " + " | ".join(cells) + " |")
+        out.append("| **Total** | " + " | ".join(f"**{sum(c.percentage for c in p.channels)}%**" for p in plan.phases) + " |")
+
+    for note in plan.notes:
+        out.append(f"\n> Note: {note}")
+    return "\n".join(out)
+
+
 def content_insight_markdown(ci: ContentInsight) -> str:
     ideas = []
     for n, idea in enumerate(ci.ideas, 1):
@@ -130,7 +202,16 @@ def media_strategy_markdown(s: MediaStrategyResult) -> str:
             channels = "\n".join(
                 f"- **{cs.category}**: {cs.strategy}" for cs in f.channel_strategies
             )
-            funnel_parts.append(f"\n**{f.stage}** ({f.objective})\n{channels}\n")
+            kpi_lines = f"- **KPI**: {f.kpi}\n"
+            media = kpi_media_line(f.kpi_media_plan)
+            if media:
+                kpi_lines += f"- **Recommended media**: {media}\n"
+                quality = "; ".join(
+                    f"{m.media}: {m.quality_target}" for m in f.kpi_media_plan.media if m.quality_target
+                )
+                if quality:
+                    kpi_lines += f"- **Quality targets**: {quality}\n"
+            funnel_parts.append(f"\n**{f.stage}** ({f.objective})\n{kpi_lines}{channels}\n")
         funnel = "\n".join(funnel_parts)
         programmatic = "\n".join(
             f"- {g.concept_name}: {g.data_triggers} -> {g.real_life_application}"
@@ -150,9 +231,7 @@ def media_strategy_markdown(s: MediaStrategyResult) -> str:
 """)
 
     persona_section = "\n\n---\n\n".join(persona_blocks)
-    budget = "\n".join(
-        f"- **{b.channel} ({b.percentage:g}%)**: {b.rationale}" for b in s.budget_allocation
-    )
+    budget = budget_markdown(s)
     blueprint = "\n".join(
         f"### {t.channel}\nRole: {t.role}\nFormats: {', '.join(t.formats)}"
         for t in s.tactical_blueprint

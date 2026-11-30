@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Request
 
 from . import markdown_render as md
 from . import prompts
+from .budget_plan import finalize_strategy
 from .config import Settings, get_settings
 from .gemini import GeminiError, GeminiService, gather_limited
 from .models import (
@@ -207,10 +208,18 @@ async def big_ideas(body: BigIdeasRequest, gemini: GeminiService = Depends(get_g
 
 # --- 7. media strategy ----------------------------------------------------
 @router.post("/gemini/media-strategy", response_model=MediaStrategyResponse, response_model_by_alias=True)
-async def media_strategy(body: MediaStrategyRequest, gemini: GeminiService = Depends(get_gemini)):
-    # Larger output than the other steps (it now includes Content Insight), and a
-    # truncated nested object cannot be recovered, so allow extra headroom.
-    strategy: MediaStrategyResult = await gemini.generate_json(
-        prompts.media_strategy_prompt(body), MediaStrategyResult, max_output_tokens=16384
+async def media_strategy(
+    body: MediaStrategyRequest,
+    gemini: GeminiService = Depends(get_gemini),
+    settings: Settings = Depends(get_settings),
+):
+    # Large output (it includes budget mixes, KPI media plans and Content Insight), and a
+    # truncated nested object cannot be recovered, so allow generous headroom.
+    draft: MediaStrategyResult = await gemini.generate_json(
+        prompts.media_strategy_prompt(body),
+        MediaStrategyResult,
+        max_output_tokens=settings.gemini_max_output_tokens_strategy,
     )
+    # The AI proposes mixes; this makes every total exact and derives the budget plan.
+    strategy = finalize_strategy(draft)
     return MediaStrategyResponse(text=md.media_strategy_markdown(strategy), strategy=strategy)

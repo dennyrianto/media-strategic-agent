@@ -18,6 +18,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
+from pydantic.json_schema import SkipJsonSchema
 
 
 class CamelModel(BaseModel):
@@ -207,10 +208,44 @@ class ChannelCategoryStrategy(CamelModel):
     tactics: list[str]
 
 
+class MediaContribution(CamelModel):
+    """One recommended medium and the part of the KPI target it should deliver."""
+
+    media: str = Field(description="Platform or medium, e.g. TikTok, YouTube, National TV")
+    value: float = Field(
+        description="This medium's part of the target, in the same unit as targetValue "
+        "(e.g. 7 for 7M when the target is 15M). All values should add up to targetValue."
+    )
+    quality_target: str = Field(
+        default="",
+        description="Own target for ratio metrics that cannot be added up across media "
+        "(completion rate, CTR, ROAS...), e.g. 'Video completion rate > 50%'. Empty if none.",
+    )
+    # Derived by the server (never produced by the AI):
+    share_percent: SkipJsonSchema[int | None] = None
+    value_display: SkipJsonSchema[str | None] = None
+
+
+class KpiMediaPlan(CamelModel):
+    """The additive part of a funnel stage's KPI, split across recommended media."""
+
+    metric: str = Field(description="What is counted, e.g. 'Gen-Z users reached', 'video views'")
+    target_value: float = Field(description="Target number as written in the KPI, e.g. 15 for 15M")
+    value_suffix: str = Field(default="", description="Unit suffix, e.g. 'M', 'K', 'B' or ''")
+    is_unique_reach: bool = Field(
+        default=False,
+        description="True when the metric counts unique people (reach), so platform audiences overlap",
+    )
+    media: list[MediaContribution] = Field(min_length=1)
+    # Derived by the server:
+    target_display: SkipJsonSchema[str | None] = None
+
+
 class MediaFunnelStage(CamelModel):
     stage: FunnelRole
     objective: str
     kpi: str
+    kpi_media_plan: KpiMediaPlan
     channel_strategies: list[ChannelCategoryStrategy]
 
 
@@ -231,10 +266,28 @@ class PersonaMediaStrategy(CamelModel):
     programmatic_ideas: list[ProgrammaticIdea]
 
 
+class FunnelMix(CamelModel):
+    """How ONE channel's budget splits across the funnel (weights; the server normalises to 100)."""
+
+    awareness: float
+    consideration: float
+    trial: float
+    conversion: float
+
+
+class BudgetTotal(CamelModel):
+    """The total budget stated in the brief, written as the brief writes it."""
+
+    currency: str = Field(description="Currency code or symbol as in the brief, e.g. IDR, USD, $")
+    value: float = Field(description="The number as written, e.g. 50 for 'IDR 50 Billion'")
+    unit: Literal["ones", "thousand", "million", "billion", "trillion"]
+
+
 class BudgetAllocation(CamelModel):
     channel: str
     percentage: float
     rationale: str
+    funnel_mix: FunnelMix
 
 
 class Targeting(CamelModel):
@@ -267,6 +320,10 @@ class ChannelActivity(CamelModel):
     phase_name: str
     action: str
     intensity: Literal["High", "Medium", "Low", "None"]
+    phase_share: float = Field(
+        description="Percent of THIS channel's total budget spent in this phase "
+        "(aim for 100 across the channel's phases; the server normalises it)"
+    )
 
 
 class ChannelFlight(CamelModel):
@@ -315,13 +372,53 @@ class ContentInsight(CamelModel):
     )
 
 
+# --- Derived by the server from the AI's mixes (never part of the Gemini schema) ---
+class StageShare(CamelModel):
+    stage: FunnelRole
+    percentage: int
+    amount_display: str | None = None
+
+
+class ChannelBudget(CamelModel):
+    channel: str
+    percentage: int  # share of the total budget
+    amount_display: str | None = None
+    funnel: list[StageShare]  # this channel's split across the funnel; sums to 100
+
+
+class PhaseChannelBudget(CamelModel):
+    channel: str
+    percentage: int  # share of THIS phase's budget; every phase column sums to 100
+    amount_display: str | None = None
+
+
+class PhaseBudget(CamelModel):
+    name: str
+    timing: str = ""
+    percentage: int  # share of the total budget; all phases sum to 100
+    amount_display: str | None = None
+    channels: list[PhaseChannelBudget]
+
+
+class BudgetPlan(CamelModel):
+    total_display: str | None = None
+    channels: list[ChannelBudget]
+    funnel: list[StageShare]  # whole-campaign budget by funnel stage; sums to 100
+    phases: list[PhaseBudget]
+    notes: list[str] = Field(default_factory=list)
+
+
 class MediaStrategyResult(CamelModel):
     persona_strategies: list[PersonaMediaStrategy]
     budget_allocation: list[BudgetAllocation]
+    budget_total: BudgetTotal | None = Field(
+        default=None, description="Set only if the brief states a total budget amount"
+    )
     tactical_blueprint: list[MediaChannelTactic]
     local_nuances: list[LocalNuance]
     flight_plan: FlightPlan
     content_insight: ContentInsight
+    budget_plan: SkipJsonSchema[BudgetPlan | None] = None  # computed by the server
 
 
 # --------------------------------------------------------------------------

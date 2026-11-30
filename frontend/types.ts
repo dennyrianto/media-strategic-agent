@@ -92,10 +92,29 @@ export interface ChannelCategoryStrategy {
   tactics: string[]; // Specific tactics
 }
 
+// Recommended media for a KPI: the additive part of the KPI split across media.
+export interface MediaContribution {
+  media: string;            // e.g. "TikTok"
+  value: number;            // this medium's part of the target (same unit as targetValue)
+  qualityTarget?: string;   // ratio metrics that can't be summed, e.g. "Video completion rate > 50%"
+  sharePercent?: number;    // computed by the server; all media add up to 100
+  valueDisplay?: string;    // computed by the server, e.g. "7M"
+}
+
+export interface KpiMediaPlan {
+  metric: string;           // what is counted, e.g. "Gen-Z users reached"
+  targetValue: number;
+  valueSuffix?: string;     // "M", "K", ...
+  isUniqueReach?: boolean;  // reach overlaps between platforms
+  media: MediaContribution[];
+  targetDisplay?: string;   // computed by the server, e.g. "15M"
+}
+
 export interface MediaFunnelStage {
   stage: 'Awareness' | 'Consideration' | 'Trial' | 'Conversion';
   objective: string;
   kpi: string;
+  kpiMediaPlan?: KpiMediaPlan; // optional: strategies saved before this existed don't have it
   channelStrategies: ChannelCategoryStrategy[];
 }
 
@@ -121,6 +140,7 @@ export interface BudgetAllocation {
   channel: string;
   percentage: number;
   rationale: string;
+  funnelMix?: { awareness: number; consideration: number; trial: number; conversion: number };
 }
 
 export interface MediaChannelTactic {
@@ -153,6 +173,7 @@ export interface ChannelActivity {
   phaseName: string;
   action: string; // specific tactic e.g. "Hero Video 60s"
   intensity: 'High' | 'Medium' | 'Low' | 'None';
+  phaseShare?: number; // % of this channel's budget spent in this phase
 }
 
 export interface ChannelFlight {
@@ -184,6 +205,44 @@ export interface ContentInsight {
   ideas: ViralContentIdea[];  // always 3 or more
 }
 
+// Budget numbers computed by the server so every total is exactly 100%.
+export type FunnelStageName = 'Awareness' | 'Consideration' | 'Trial' | 'Conversion';
+
+export interface StageShare {
+  stage: FunnelStageName;
+  percentage: number;        // whole percent
+  amountDisplay?: string;    // e.g. "IDR 19.5B" (absent when the brief has no total budget)
+}
+
+export interface ChannelBudget {
+  channel: string;
+  percentage: number;        // share of the total budget
+  amountDisplay?: string;
+  funnel: StageShare[];      // this channel's split across the funnel; adds up to 100
+}
+
+export interface PhaseChannelBudget {
+  channel: string;
+  percentage: number;        // share of THIS phase's budget; each phase adds up to 100
+  amountDisplay?: string;
+}
+
+export interface PhaseBudget {
+  name: string;
+  timing?: string;
+  percentage: number;        // share of the total budget; all phases add up to 100
+  amountDisplay?: string;
+  channels: PhaseChannelBudget[]; // same order as BudgetPlan.channels
+}
+
+export interface BudgetPlan {
+  totalDisplay?: string;     // e.g. "IDR 50B"
+  channels: ChannelBudget[];
+  funnel: StageShare[];      // whole campaign by funnel stage; adds up to 100
+  phases: PhaseBudget[];
+  notes: string[];           // e.g. a channel that had no flight-plan activity
+}
+
 export interface MediaStrategyResult {
   personaStrategies: PersonaMediaStrategy[];
   budgetAllocation: BudgetAllocation[];
@@ -192,6 +251,7 @@ export interface MediaStrategyResult {
   flightPlan: FlightPlan;
   // Optional: strategies saved before this section existed don't have it.
   contentInsight?: ContentInsight;
+  budgetPlan?: BudgetPlan;   // optional: older strategies don't have it
 }
 
 // Universal structure for step outputs

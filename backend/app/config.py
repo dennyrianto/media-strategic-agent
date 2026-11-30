@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     gemini_model_text: str = "gemini-3.8-flash"
     gemini_model_image: str = "gemini-3.1-flash-lite-image"
 
+    # Optional: use a different model for step 2 only (the Google Search step).
+    # Empty = same model as everything else.
+    gemini_model_search: str | None = None
+
     # Temporary Google-side failures (503 "high demand", 500, 504) are retried
     # with exponential backoff: waits base, 2*base, ... between attempts.
     gemini_max_attempts: int = 3
@@ -37,6 +41,11 @@ class Settings(BaseSettings):
     #   on:   always use search; show the error if it fails
     #   off:  never use search
     search_grounding: Literal["auto", "on", "off"] = "auto"
+
+    # Output limit for the media strategy call (step 6). It is the largest response
+    # (personas x funnel stages x KPI media plans, budget mixes, content insight). Lower it
+    # if your model rejects the value; raise it if you see "output hit the token limit".
+    gemini_max_output_tokens_strategy: int = 32768
 
     # Persona portraits: how many images may be generated at the same time.
     image_concurrency: int = 3

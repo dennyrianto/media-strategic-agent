@@ -2,6 +2,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AppStep, MediaBrief, StrategyState, StepResult, PersonaProfile, Moment, BigIdea, MediaStrategyResult } from '../types';
 import { ContentInsightSection } from './ContentInsightSection';
+import { FunnelBudgetSummary, ChannelFunnelSplit, PhaseHeaderBudget, ChannelRowBudget, PhaseCellPercent, PhaseCellAmount, PhaseTotalsRow, BudgetNotes, KpiMediaPlanView } from './BudgetViews';
+import { addBudgetSlides } from './budgetSlides';
 import { addContentInsightSlides } from './contentInsightSlides';
 import { generateStepContent, analyzeBrief, generatePersonasWithImages, generateMoments, generateBigIdeas, generateMediaStrategy, generateMarketDashboard } from '../services/geminiService';
 
@@ -1544,6 +1546,9 @@ const MediaStrategyView: React.FC<StepViewProps> = ({ step, state, updateResult,
         fSlide.addTable(flightRows, { x: 0.5, y: 1.5, w: 9, border: { color: 'cbd5e1' } });
     }
 
+    // 5. Budget by funnel / phase, and KPI recommended media
+    addBudgetSlides(pres, strategy, { primary: COLOR_PRIMARY, accent: COLOR_ACCENT, light: COLOR_BG_LIGHT });
+
     // 6. Content Insight (key contents of virality)
     addContentInsightSlides(pres, strategy.contentInsight, { primary: COLOR_PRIMARY, accent: COLOR_ACCENT, light: COLOR_BG_LIGHT });
 
@@ -1621,6 +1626,7 @@ const MediaStrategyView: React.FC<StepViewProps> = ({ step, state, updateResult,
                                                 <th key={idx} className="px-4 py-3 min-w-[180px] border-l border-slate-200">
                                                     <div className="text-indigo-700 uppercase tracking-wider text-xs">{phase.name}</div>
                                                     <div className="text-[10px] font-normal text-slate-400 mt-1">{phase.timing}</div>
+                                                    <PhaseHeaderBudget plan={strategy.budgetPlan} phaseIndex={idx} />
                                                 </th>
                                             ))}
                                         </tr>
@@ -1628,7 +1634,7 @@ const MediaStrategyView: React.FC<StepViewProps> = ({ step, state, updateResult,
                                     <tbody className="divide-y divide-slate-100">
                                         {strategy.flightPlan.channels.map((ch, idx) => (
                                             <tr key={idx} className="hover:bg-slate-50/50">
-                                                <td className="px-4 py-4 font-bold text-slate-800 border-r border-slate-100">{ch.channel}</td>
+                                                <td className="px-4 py-4 font-bold text-slate-800 border-r border-slate-100">{ch.channel}<ChannelRowBudget plan={strategy.budgetPlan} channelIndex={idx} /></td>
                                                 {strategy.flightPlan.phases.map((phase, pIdx) => {
                                                     const activity = ch.activities.find(a => a.phaseName === phase.name);
                                                     return (
@@ -1646,8 +1652,10 @@ const MediaStrategyView: React.FC<StepViewProps> = ({ step, state, updateResult,
                                                                             activity.intensity === 'Medium' ? 'bg-blue-500' : 'bg-slate-400'
                                                                         }`}></span>}
                                                                         {activity.intensity} Priority
+                                                                        <PhaseCellPercent plan={strategy.budgetPlan} phaseIndex={pIdx} channelIndex={idx} />
                                                                     </div>
                                                                     <div className="leading-tight">{activity.action}</div>
+                                                                    <PhaseCellAmount plan={strategy.budgetPlan} phaseIndex={pIdx} channelIndex={idx} />
                                                                 </div>
                                                             ) : (
                                                                 <div className="h-full flex items-center justify-center text-slate-200">-</div>
@@ -1658,8 +1666,10 @@ const MediaStrategyView: React.FC<StepViewProps> = ({ step, state, updateResult,
                                             </tr>
                                         ))}
                                     </tbody>
+                                    <tfoot><PhaseTotalsRow plan={strategy.budgetPlan} /></tfoot>
                                 </table>
                             </div>
+                            <BudgetNotes plan={strategy.budgetPlan} />
                         </div>
                     )}
 
@@ -1728,6 +1738,7 @@ const MediaStrategyView: React.FC<StepViewProps> = ({ step, state, updateResult,
                                                         <div className="flex-1 border-l-2 border-slate-100 pl-4">
                                                             <div className="text-sm font-bold text-slate-800">{stage.objective}</div>
                                                             <div className="text-xs text-slate-500">KPI: <span className="font-medium text-indigo-600">{stage.kpi}</span></div>
+                                                            <KpiMediaPlanView plan={stage.kpiMediaPlan} />
                                                         </div>
                                                     </div>
 
@@ -1810,6 +1821,7 @@ const MediaStrategyView: React.FC<StepViewProps> = ({ step, state, updateResult,
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                                 <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2"><PieChart size={20} /> Budget Allocation</h3>
+                                <FunnelBudgetSummary plan={strategy.budgetPlan} />
                                 <div className="space-y-4">
                                     {strategy.budgetAllocation?.map((alloc, idx) => (
                                         <div key={idx} className="space-y-1">
@@ -1821,6 +1833,7 @@ const MediaStrategyView: React.FC<StepViewProps> = ({ step, state, updateResult,
                                                 <div className="bg-indigo-600 h-full rounded-full" style={{width: `${alloc.percentage}%`}}></div>
                                             </div>
                                             <p className="text-xs text-slate-500">{alloc.rationale}</p>
+                                            <ChannelFunnelSplit channel={strategy.budgetPlan?.channels?.[idx]} />
                                         </div>
                                     ))}
                                 </div>
