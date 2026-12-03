@@ -285,7 +285,7 @@ const BriefForm: React.FC<{ brief: MediaBrief; updateBrief: (b: MediaBrief) => v
           <>
             <div className="space-y-3 text-center mb-4">
               <h2 className="text-4xl font-kufam font-bold text-slate-900">Brief Ingestion</h2>
-              <p className="text-lg text-slate-600 max-w-2xl mx-auto">Upload your media brief or campaign documents to initialize the AI strategy engine.</p>
+              <p className="text-lg text-slate-600 max-w-2xl mx-auto">Upload your media brief or campaign documents to initialize the AI strategy engine. Preferably in .md format.</p>
             </div>
 
             <div className="w-full max-w-2xl mx-auto">
@@ -329,7 +329,7 @@ const BriefForm: React.FC<{ brief: MediaBrief; updateBrief: (b: MediaBrief) => v
                   <h3 className="text-xl font-bold text-slate-900">
                     {isDragging ? 'Drop file to analyze' : 'Upload Brief Document'}
                   </h3>
-                  <p className="text-slate-500 max-w-sm mx-auto">Drag & drop or click to browse.<br/>Supports PDF, DOCX, TXT.</p>
+                  <p className="text-slate-500 max-w-sm mx-auto">Drag & drop or click to browse.<br/>Supports MD, PDF, DOCX, TXT. Max size 4 MB.</p>
                   <div className="pt-6">
                     <span className="inline-block px-6 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold tracking-wide shadow-md group-hover:bg-blue-700 transition-colors">
                       Select File
