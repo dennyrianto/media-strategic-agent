@@ -82,7 +82,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <div className="w-12 h-12 mx-auto mb-5 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30">
           <Sparkles size={22} />
         </div>
-        <h1 className="text-xl font-bold text-slate-900">Media Strategix</h1>
+        <h1 className="text-xl font-bold text-slate-900">Welcome!</h1>
         {content}
       </div>
     </div>
