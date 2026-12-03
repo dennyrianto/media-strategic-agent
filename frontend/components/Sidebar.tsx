@@ -13,7 +13,8 @@ import {
   RotateCcw,
   AlertTriangle,
   Check,
-  Sparkles
+  Sparkles,
+  FileText
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -24,6 +25,8 @@ interface SidebarProps {
   saveStatus?: 'idle' | 'saving' | 'saved';
   hasSavedData?: boolean;
   onResetSession?: () => void;
+  onOpenTools?: () => void;
+  toolsActive?: boolean;
 }
 
 const steps = [
@@ -42,7 +45,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   lastSavedAt,
   saveStatus = 'idle',
   hasSavedData = false,
-  onResetSession
+  onResetSession,
+  onOpenTools,
+  toolsActive = false
 }) => {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
@@ -77,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="space-y-1 relative">
             {steps.map((step) => {
               const Icon = step.icon;
-              const isActive = currentStep === step.id;
+              const isActive = currentStep === step.id && !toolsActive;
               const isCompleted = maxStepReached >= step.id;
               const isLocked = !isCompleted && step.id !== AppStep.BriefIngestion && step.id > maxStepReached + 1;
               const isDone = isCompleted && !isActive && step.id < maxStepReached;
@@ -117,6 +122,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </div>
         </div>
+{/* 
+        {onOpenTools && (
+          <div className="mt-6">
+            <p className="px-3 mb-3 text-[10px] uppercase tracking-[0.18em] font-bold text-slate-400">Tools</p>
+            <button
+              type="button"
+              onClick={onOpenTools}
+              className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl transition-colors duration-200 text-left
+                ${toolsActive ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'}`}
+            >
+              <span className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center
+                ${toolsActive ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/30' : 'bg-slate-100 text-slate-500'}`}>
+                <FileText size={15} />
+              </span>
+              <span className={`text-[13px] leading-snug ${toolsActive ? 'font-bold' : 'font-semibold'}`}>PDF to Markdown</span>
+            </button>
+          </div>
+        )} */}
       </div>
 
       {/* Auto-Save Status & Session Persistence Controls */}
@@ -189,7 +212,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span className="text-xs font-bold text-indigo-700">AI</span>
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-700">Gemini 3.6 Active</p>
+            <p className="text-xs font-bold text-slate-700">Google Gemini AI</p>
             <p className="text-[10px] text-slate-500">Session automatically synced</p>
           </div>
         </div>

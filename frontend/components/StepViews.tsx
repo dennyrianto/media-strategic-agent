@@ -1581,7 +1581,7 @@ const MediaStrategyView: React.FC<StepViewProps> = ({ step, state, updateResult,
                 {result && !isGenerating && (
                     <>
                         <button onClick={handleExportPPT} className="flex items-center gap-2 px-4 py-2.5 bg-orange-50 text-orange-600 rounded-lg font-bold hover:bg-orange-100 transition-all border border-orange-200">
-                            <Presentation size={18} /> Export Slides (Pro)
+                            <Presentation size={18} /> Export Slides
                         </button>
                         <button onClick={handleExportDoc} className="flex items-center gap-2 px-4 py-2.5 bg-blue-50 text-blue-600 rounded-lg font-bold hover:bg-blue-100 transition-all border border-blue-200">
                             <FileText size={18} /> Export Doc

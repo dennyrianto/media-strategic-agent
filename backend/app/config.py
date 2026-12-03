@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     # if your model rejects the value; raise it if you see "output hit the token limit".
     gemini_max_output_tokens_strategy: int = 32768
 
+    # "PDF to Markdown" tool limits. Scanned PDFs are read by Gemini (see pdf_convert.py).
+    pdf_max_pages: int = 30
+    pdf_max_bytes: int = 20 * 1024 * 1024
+    gemini_max_output_tokens_pdf: int = 32768
+
     # Persona portraits: how many images may be generated at the same time.
     image_concurrency: int = 3
 

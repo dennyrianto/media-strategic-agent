@@ -131,3 +131,27 @@ export const generateStepContent = async (
   const data = await response.json();
   return data.text || 'No analysis generated.';
 };
+// --- Tool: PDF to Markdown (standalone, not one of the 6 steps) -------------
+export interface PdfToMarkdownResult {
+  markdown: string;
+  method: 'text' | 'ai';
+  pages: number;
+  notes: string[];
+}
+
+export const convertPdfToMarkdown = async (
+  input: { fileBase64: string; fileName?: string; method?: 'auto' | 'text' | 'ai' }
+): Promise<PdfToMarkdownResult> => {
+  const response = await fetch('/api/convert/pdf-to-md', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || `Failed to convert PDF (${response.status})`);
+  }
+
+  return response.json();
+};

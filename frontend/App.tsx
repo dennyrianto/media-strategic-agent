@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { StepRenderer } from './components/StepViews';
+import { PdfToMarkdownTool } from './components/PdfToMarkdownTool';
 import { AppStep, StrategyState, MediaBrief, StepResult } from './types';
 import { 
   loadSavedSession, 
@@ -58,6 +59,9 @@ const App: React.FC = () => {
     );
     return hasContent;
   });
+
+  // Standalone tools page (PDF to Markdown). Not part of the 6 steps or the saved session.
+  const [showTools, setShowTools] = useState(false);
 
   const isInitialMount = useRef(true);
 
@@ -151,7 +155,9 @@ const App: React.FC = () => {
     <div className="flex h-screen bg-slate-50 text-slate-900 overflow-hidden font-inter selection:bg-indigo-100 selection:text-indigo-900">
       <Sidebar 
         currentStep={state.currentStep} 
-        setStep={setStep} 
+        setStep={(step) => { setShowTools(false); setStep(step); }} 
+        onOpenTools={() => setShowTools(true)}
+        toolsActive={showTools}
         maxStepReached={maxStepReached}
         lastSavedAt={lastSavedAt}
         saveStatus={saveStatus}
@@ -201,7 +207,7 @@ const App: React.FC = () => {
           </div>
         )}
 
-        <div className="flex-1 overflow-hidden z-10 p-8 md:p-12 max-w-7xl mx-auto w-full">
+        <div className="flex-1 overflow-hidden z-10 p-8 md:p-12 max-w-7xl mx-auto w-full" style={showTools ? { display: 'none' } : undefined}>
            <StepRenderer 
              step={state.currentStep} 
              state={state}
@@ -210,6 +216,12 @@ const App: React.FC = () => {
              nextStep={handleNextStep}
            />
         </div>
+
+        {showTools && (
+          <div className="flex-1 overflow-hidden z-10 p-8 md:p-12 max-w-7xl mx-auto w-full">
+            <PdfToMarkdownTool />
+          </div>
+        )}
       </main>
     </div>
   );

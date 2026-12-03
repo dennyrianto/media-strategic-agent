@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import Settings, get_settings
+from .convert_routes import router as convert_router
 from .gemini import GeminiError
 from .routes import router
 
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse({"error": "Internal server error."}, status_code=500)
 
     app.include_router(router)
+    app.include_router(convert_router)
 
     # -- serve the built React app in production ---------------------------
     dist: Path = settings.frontend_dist
