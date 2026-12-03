@@ -68,8 +68,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Sparkles size={18} className="text-white" />
           </div>
           <div>
-            <h1 className="font-display text-lg font-bold text-slate-900 leading-none">Media Strategix</h1>
-            <p className="text-[10px] text-slate-400 mt-1.5 uppercase tracking-[0.18em] font-semibold">Strategy Suite</p>
+            <h1 className="font-display text-lg font-bold text-slate-900 leading-none">Media Strategy</h1>
+            <p className="text-[10px] text-slate-400 mt-1.5 uppercase tracking-[0.18em] font-semibold">Suite</p>
           </div>
         </div>
       </div>
