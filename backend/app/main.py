@@ -18,6 +18,8 @@ from .convert_routes import router as convert_router
 from .gemini import GeminiError
 from .routes import router
 
+from .auth import install_auth
+
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
 
@@ -66,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log.exception("Unhandled error")
         return JSONResponse({"error": "Internal server error."}, status_code=500)
 
+    install_auth(app, settings)  # shared-password login + guard for /api/*
     app.include_router(router)
     app.include_router(convert_router)
 

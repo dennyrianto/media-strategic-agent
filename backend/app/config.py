@@ -59,6 +59,13 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 30  # per client IP, 0 disables
     max_body_bytes: int = 60 * 1024 * 1024  # same 60 MB cap as the Express app
 
+    # One shared password for the whole site. Empty = no password (local development).
+    # On Vercel set APP_PASSWORD in the project's environment variables.
+    app_password: str | None = None  # env var: APP_PASSWORD
+    auth_session_days: int = 7  # how long a login stays valid
+    auth_max_failures: int = 8  # wrong attempts per client per 10 minutes
+    auth_fail_delay: float = 0.8  # seconds to wait after a wrong password
+
     # Where the built React app lives (served by FastAPI in production).
     frontend_dist: Path = REPO_DIR / "frontend" / "dist"
 

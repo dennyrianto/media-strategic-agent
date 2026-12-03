@@ -652,7 +652,7 @@ const MarketIntelligenceView: React.FC<StepViewProps> = ({ step, state, updateRe
           <div className="h-full flex flex-col items-center justify-center p-8 bg-white border border-dashed rounded-2xl border-slate-300">
              <Globe2 size={64} className="text-slate-200 mb-4" />
              <h3 className="text-xl font-bold text-slate-900">Unlock Market Insights</h3>
-             <p className="text-slate-500 max-w-sm text-center mt-2">Use Gemini 3.0 to perform real-time research on your category and competitors.</p>
+             <p className="text-slate-500 max-w-sm text-center mt-2">Use Gemini AI to perform real-time research on your category and competitors.</p>
              <button onClick={handleGenerate} className="mt-6 px-6 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-lg">Start Analysis</button>
           </div>
         ) : view === 'report' ? (
